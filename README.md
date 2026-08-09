@@ -89,6 +89,8 @@ Book Studio requires an HTTPS origin, a server-capable Next.js runtime, and Post
    Read .agents/install-guide.md and install Book Studio.
    ```
 
+5. After you've deployed your book studio website, use **$import-book** skill to convert your favorite pdf or content into book-studio mdx files with various polishing options.
+
 ## Themes
 
 Change only the theme name in `app/global.css` and keep the preset import:

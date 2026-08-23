@@ -40,9 +40,17 @@ jobs:
       - name: Check PDF tooling
         run: |
           test "$(uv run .agents/skills/import-book/scripts/pdf_tool.py page-count examples/sample-book.pdf)" -ge 2
-          uv run .agents/skills/import-book/scripts/pdf_tool.py render examples/sample-book.pdf --pages 1,2 --output-dir /tmp/book-studio-pdf-smoke
+          uv run .agents/skills/import-book/scripts/pdf_tool.py render examples/sample-book.pdf --pages 1,2 --scale 4 --output-dir /tmp/book-studio-pdf-smoke
           test -s /tmp/book-studio-pdf-smoke/page-0001.png
           test -s /tmp/book-studio-pdf-smoke/page-0002.png
+          uv run .agents/skills/import-book/scripts/pdf_tool.py crop /tmp/book-studio-pdf-smoke/page-0001.png --bbox 0,0,32,32 --output /tmp/book-studio-pdf-smoke/crop.png
+          test -s /tmp/book-studio-pdf-smoke/crop.png
+          uv run .agents/skills/import-book/scripts/pdf_tool.py shard examples/sample-book.pdf --pages-per-shard 2 --context-pages 1 --output-dir /tmp/book-studio-pdf-shards
+          test "$(uv run .agents/skills/import-book/scripts/pdf_tool.py page-count /tmp/book-studio-pdf-shards/shard-0001-pages-0001-0002.pdf)" -eq 3
+          test "$(uv run .agents/skills/import-book/scripts/pdf_tool.py page-count /tmp/book-studio-pdf-shards/shard-0002-pages-0003-0003.pdf)" -eq 2
+          test "$(jq -r '.shards[1].pages[0] | [.local_page, .source_page, .role] | @tsv' /tmp/book-studio-pdf-shards/manifest.json)" = $'1\t2\tcontext'
           ! uv run .agents/skills/import-book/scripts/pdf_tool.py render examples/sample-book.pdf --pages 0 --output-dir /tmp/book-studio-pdf-smoke
+          ! uv run .agents/skills/import-book/scripts/pdf_tool.py render examples/sample-book.pdf --pages 1 --scale 0 --output-dir /tmp/book-studio-pdf-smoke
+          ! uv run .agents/skills/import-book/scripts/pdf_tool.py crop /tmp/book-studio-pdf-smoke/page-0001.png --bbox 0,0,999999,999999 --output /tmp/book-studio-pdf-smoke/invalid-crop.png
       - name: Scan committed content for secrets
         run: gitleaks git --redact --no-banner .

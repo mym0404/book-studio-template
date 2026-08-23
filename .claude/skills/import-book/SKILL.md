@@ -1,6 +1,6 @@
 ---
 name: import-book
-description: "Import a PDF book into Book Studio with Docling and source checks."
+description: "Import a PDF book with parallel visual analysis and source checks."
 ---
 
 # Import Book

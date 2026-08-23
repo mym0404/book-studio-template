@@ -70,6 +70,8 @@ When block content appears inside a Fumadocs component, preserve blank lines aro
 | `icon` | `ReactNode` | No | Replaces the default icon |
 | `children` | `ReactNode` | No | Renders the callout body |
 
+For imported books, every component `title` must match `^[A-Za-z0-9 -]+$`. If a printed title does not match, omit an optional prop and keep the original label in the body. When the component requires `title`, keep the source structure in Markdown instead; never add an ASCII substitute that the PDF does not print.
+
 `warn` and `warning` are aliases. Prefer `warn` for consistency with existing content.
 
 ### Compound callout
@@ -106,19 +108,34 @@ The compound API is also globally available. Use it only when the compact `Callo
 </Cards>
 ```
 
+Use a titleless `Card` for one bordered source box whose PDF does not print a title. Keep all paragraphs, lists, code, and images inside the same card:
+
+```mdx
+<Card>
+  Original introductory paragraph.
+
+  - **Original label:** Original explanation.
+  - **Next label:** Original explanation.
+</Card>
+```
+
+Do not invent a title to satisfy the component. Use `Cards` only when the PDF shows two or more peer cards as one visual group.
+
 `Cards` renders a responsive two-column grid. Cards collapse to one column when the content area is narrow.
 
 ### Card props
 
 | Prop | Type | Required | Behavior |
 | --- | --- | --- | --- |
-| `title` | `ReactNode` | Yes | Renders the card heading |
+| `title` | `ReactNode` | No | Renders the printed card heading; omit it when the source box has no title |
 | `description` | `ReactNode` | No | Renders short supporting text |
 | `href` | `string` | No | Makes the card navigational |
 | `external` | `boolean` | No | Marks the destination as external |
 | `icon` | `ReactNode` | No | Renders an icon above the heading |
 | `variant` | `'default' \| 'warning' \| 'error'` | No | Applies Book Studio's default, warning, or error card styling; defaults to `default` |
 | `children` | `ReactNode` | No | Renders additional structured content |
+
+For imported books, every Card `title` follows `^[A-Za-z0-9 -]+$`. Use a titleless Card and keep the printed label in its body when the source title contains other characters.
 
 When `href` is absent, `Card` renders as a non-navigational container. Prefer `description` for a short summary and children only when additional structure is necessary.
 
@@ -255,6 +272,8 @@ const render = () => 'ready';
 
 `title` renders a visible filename or label in the code-block header.
 
+For imported books, a code-fence `title` must match `^[A-Za-z0-9 -]+$`. If a printed code caption contains other characters, keep it as adjacent body text and omit the fence title.
+
 ### Line numbers
 
 ````mdx
@@ -384,6 +403,7 @@ Keep TeX commands inside math syntax. Do not put equation prose or captions insi
 
 ## Compiler Caveats
 
+- HTML comments such as `<!-- source-page: 42 -->` are invalid MDX here. Use JSX comments such as `{/* source-page: 42 */}`.
 - Mermaid fences remain ordinary code blocks because no Mermaid renderer is configured.
 - Directive syntax such as `:::warning` is not the callout contract; use `<Callout>`.
 - Jekyll classes, Liquid tags, and custom notice syntax are not Fumadocs MDX features.
@@ -446,6 +466,8 @@ Before finishing Fumadocs-specific MDX content:
 - Keep accordion values unique and stable.
 - Keep automatic code-tab fences adjacent.
 - Use only code metadata and annotations documented here.
+- Keep imported-book `title` values within English letters, numbers, spaces, and hyphens.
+- Use JSX comments, never HTML comments, for internal MDX markers.
 - Use fenced `math` blocks and double-dollar inline math for equations.
 - Treat Mermaid, directives, Jekyll syntax, and Liquid syntax as unsupported until the compiler contract changes.
 - Apply the verification requirements owned by root `AGENTS.md`.

@@ -2,9 +2,10 @@ import { cn } from 'cnfast';
 import { Card as DefaultCard } from 'fumadocs-ui/components/card';
 import defaultMdxComponents from 'fumadocs-ui/mdx';
 import type { MDXComponents } from 'mdx/types';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 
-type MdxCardProps = ComponentProps<typeof DefaultCard> & {
+type MdxCardProps = Omit<ComponentProps<typeof DefaultCard>, 'title'> & {
+  title?: ReactNode;
   variant?: 'default' | 'error' | 'warning';
 };
 
@@ -15,13 +16,19 @@ const cardVariantClassNames = {
 };
 
 export const MdxCard = ({
+  title,
   variant = 'default',
   className,
   ...props
 }: MdxCardProps) => (
   <DefaultCard
     {...props}
-    className={cn(cardVariantClassNames[variant], className)}
+    title={title ?? ''}
+    className={cn(
+      cardVariantClassNames[variant],
+      title == null && '[&>h3:empty]:hidden',
+      className,
+    )}
   />
 );
 

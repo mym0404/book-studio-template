@@ -32,12 +32,12 @@ content/docs/
 
 The layout contract is:
 
-- `<book-slug>` is a stable, descriptive, lowercase kebab-case identifier.
+- `<book-slug>` is a stable ASCII identifier matching `^[a-z0-9]+(?:-[a-z0-9]+)*$`.
 - Each book directory represents one independent book area.
 - A root-level standalone MDX file represents a cross-book or utility page and does not use the book metadata contract.
 - `index.mdx` is the book landing page. Use it for the book overview and reading guidance, not as the first chapter.
 - Each chapter is one `.mdx` file directly under the book directory.
-- `<chapter-slug>` is descriptive lowercase kebab-case without a numeric ordering prefix.
+- `<chapter-slug>` is descriptive ASCII lowercase kebab-case matching `^[a-z0-9]+(?:-[a-z0-9]+)*$`, without a numeric ordering prefix.
 - Do not create chapter or grouping subdirectories. The project intentionally uses a flat book structure.
 - Reorder chapters through `meta.json.pages`; do not rename files merely to change their order.
 
@@ -91,7 +91,7 @@ The Book Studio contract requires:
 
 | Field | Required value or behavior |
 | --- | --- |
-| `title` | Human-readable book title shown in navigation |
+| `title` | Imported books use only English letters, numbers, spaces, and hyphens (`^[A-Za-z0-9 -]+$`) |
 | `description` | Short English summary of the book area |
 | `icon` | Valid Lucide icon name resolved by `lucideIconsPlugin()` |
 | `root` | Always `true` so the book has an independent page tree and layout tab |
@@ -115,7 +115,7 @@ Fumadocs uses these properties when constructing page information:
 
 | Field | Project rule | Page-tree behavior |
 | --- | --- | --- |
-| `title` | Required | Supplies the page title |
+| `title` | Required; imported books use `^[A-Za-z0-9 -]+$` | Supplies the page title |
 | `description` | Required | Supplies the page summary and metadata description |
 | `icon` | Optional | Supplies an icon name for the runtime icon resolver |
 
@@ -238,10 +238,10 @@ Before adding or changing a page-tree entry:
 
 ### Add a book
 
-1. Choose a stable lowercase kebab-case book slug.
+1. Choose a stable book slug matching `^[a-z0-9]+(?:-[a-z0-9]+)*$`.
 2. Create `content/docs/<book-slug>/` with `meta.json` and `index.mdx`.
 3. Add chapter files directly under the book directory with descriptive slugs.
-4. Give every MDX page `title` and `description` frontmatter.
+4. Give every MDX page `title` and `description` frontmatter. Imported-book titles contain only English letters, numbers, spaces, and hyphens.
 5. List `index` and every chapter explicitly in the book's `meta.json.pages`.
 6. Add the book slug once to `content/docs/meta.json.pages` at the intended display position among existing book and standalone-page entries.
 7. Check the resulting slugs for duplicate URLs.
@@ -263,10 +263,12 @@ Before finishing a book-structure change:
 
 - Keep original files in `books/`, rendered MDX in `content/docs/`, and published images in `content-assets/books/`.
 - Keep one flat directory per book with `meta.json`, `index.mdx`, and direct chapter files.
-- Use stable descriptive kebab-case slugs without numeric prefixes.
+- Use stable descriptive slugs matching `^[a-z0-9]+(?:-[a-z0-9]+)*$`, without numeric prefixes.
 - Keep `root: true` and begin every book `pages` list with `index`.
 - List every published chapter explicitly and exactly once.
 - Require `title` and `description` on every book MDX page.
+- Keep every imported-book metadata and frontmatter `title` within `^[A-Za-z0-9 -]+$`.
+- Keep every imported book and chapter slug within `^[a-z0-9]+(?:-[a-z0-9]+)*$`.
 - Use only Lucide icon names supported by `lucideIconsPlugin()`.
 - Check renamed, extracted, or linked items for duplicate URLs.
 - Apply the language and verification requirements owned by root `AGENTS.md`.

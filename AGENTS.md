@@ -28,7 +28,9 @@
 
 - Read `.agents/skills/import-book/SKILL.md` in full before importing a PDF.
 - Generated MDX and images are tracked by Git and can expose source material through repository visibility. State that risk before importing sensitive or copyrighted material into a public repository.
-- Publish the fixed Docling Granite MLX transcription directly, preserve page and bounding-box provenance in the internal source map, and fail on incomplete page coverage, missing assets, or invalid MDX. Structural validation does not claim character-exact OCR accuracy.
+- Use `pdf_tool.py` only to count, split, render, and crop pages. Subagents must directly inspect the rendered PDF pages for base authoring, independent code transcription and review, component refinement, and final comparison. Do not use Docling, OCR, MLX, or another extraction model for book content.
+- Imported-book and chapter slugs match `^[a-z0-9]+(?:-[a-z0-9]+)*$`. Imported-book `title` values use only English letters, numbers, spaces, and hyphens. Internal page markers use JSX comments, never HTML comments.
+- Finish with multiple rendered spot-check agents against the PDF, prioritizing attachments, bordered cards, figures, code, tables, formulas, screenshots, images, captions, and page-spanning structures. A build without this rendered round does not pass.
 
 ## Reading state and public pages
 

@@ -7,21 +7,21 @@ Treat one logical code block as one checkpoint. This document is the single sour
 The root agent supplies:
 
 - the source PDF path and SHA-256;
-- the survey segments' physical pages, bboxes, reading order, and continuation fields;
-- 4x page images and 4x crops containing the complete code area; and
-- the attempt directory `<run-dir>/work/code/<job-id>/attempt-<n>/`.
+- the locked survey revision and survey segments' physical pages, `physical-page-4x` bboxes, reading order, and continuation fields;
+- the immutable 4x source pages and locked evidence crops containing the complete code area; and
+- the attempt directory `<run-dir>/work/code/<job-id>/input-<fingerprint12>/attempt-<n>/`.
 
-The root renders each physical source page at 4x to `images/page-####.png`, maps the survey bbox with the source-image width and height ratios, and rounds outward to integer pixel bounds. It then runs `scripts/pdf_tool.py crop` to create `images/<segment-id>-4x.png` and keeps the full page beside it for boundary review. It does not enhance or reconstruct the crop.
+The root passes the exact source pages and evidence crops named by the locked survey packets. It does not rerender, rescale, remap, enhance, or reconstruct them.
 
 Each survey segment keeps its page-local `p####-b###` ID. A single-segment code block uses that segment ID as its canonical `block_id`. For a continued block, the root follows the maximal ordered chain of reciprocal `continues_to` and `continues_from` links, uses its first segment ID as the canonical `block_id`, and passes every ordered `segment_id`. An ambiguous or broken chain is `blocked` until survey is corrected.
 
 One worker owns one `block_id` at a time. Context pages establish boundaries but add no owned segment.
 
-Completion criterion: the canonical `block_id`, ordered segment IDs, source pages, and bboxes identify exactly one complete visual code block.
+Completion criterion: the locked survey revision, canonical `block_id`, ordered segment IDs, source pages, and bboxes identify exactly one complete visual code block.
 
 ## Transcription
 
-1. The transcriber reads the 4x code images directly. It consults the 4x full page only when a crop boundary is unclear.
+1. The transcriber reads the locked 4x evidence crops directly. It consults the matching immutable full page only when a crop boundary is unclear.
 2. It writes only the copyable fenced code, with identifiers, case, spaces, tabs, indentation, blank lines, punctuation, operators, URLs, and comments exactly as shown, in `code.md`. Printed line numbers, captions, page furniture, and trace metadata do not enter this file.
 3. It assigns a fence language only when the image provides sufficient evidence; otherwise it uses an untyped fence.
 4. The 4x PDF image is the transcription authority for every character.
@@ -43,6 +43,7 @@ Completion criterion: `code.md` contains only the exact publishable fence, `trac
   "attempt": 2,
   "input_fingerprint": "sha256:...",
   "source_sha256": "...",
+  "survey_revision": 1,
   "block_id": "p0309-b004",
   "segment_ids": ["p0309-b004", "p0310-b001"],
   "owned_range": { "pages": [309, 310] },

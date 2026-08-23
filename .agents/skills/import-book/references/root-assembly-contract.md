@@ -5,8 +5,9 @@ The root agent is the only writer for shared run state, the representation catal
 ## Inputs
 
 - the source PDF path, SHA-256, and page count;
+- the immutable `physical-page-4x` source-render manifest and locked survey revision;
 - the locked fidelity contract and catalog revision;
-- passing survey packets covering every physical page;
+- locally validated survey packets listed by the locked revision and covering every physical page;
 - `section-map.json`, with every survey block assigned exactly once;
 - passing code results from distinct transcriber and reviewer agents; and
 - passing section fragments and traces against the locked catalog revision.
@@ -17,12 +18,12 @@ The root writes `section-map.json` before section jobs begin. Each entry contain
 
 ## Figure assets
 
-Materialize each published figure from the rendered source page, not from an extracted embedded object or a generated reconstruction.
+Materialize each published figure from its locked survey evidence crop, not from an extracted embedded object or a generated reconstruction.
 
-1. Render its physical source page at 4x.
-2. Map the survey bbox to the 4x image by the width and height ratios, round outward to integer pixel bounds, and use `scripts/pdf_tool.py crop` to crop that exact region. The survey bbox must already include the complete visible figure border.
+1. Verify that its physical source page, image SHA-256, `physical-page-4x` bbox, crop SHA-256, and survey revision match the locked packet. The survey bbox must include the complete visible figure border.
+2. Copy the locked evidence crop to its asset destination without changing its pixels.
 3. Keep captions as separate traced text. For a figure continued across pages, create one PNG per page-local figure segment and place them in source order.
-4. Save the crop as PNG at the locked destination without enhancement, redrawing, or content-aware padding. Verify nonzero dimensions and compare the crop with the full 4x page.
+4. Verify nonzero output dimensions and matching source and destination crop hashes, then compare the output with the immutable full 4x page.
 5. Record the PNG SHA-256 in the assembly checkpoint before marking its section complete.
 
 1. Reject stale, incomplete, overlapping, or revision-mismatched results.
@@ -42,6 +43,6 @@ Compare the completed tracked output with the original PDF images and traces fro
 - Source-preservation mode has zero missing, added, or reordered normalized prose and heading tokens.
 - Asset counts, placement reasons, metadata, and page-tree ordering match the section map and repository contracts.
 
-If a comparison fails, reopen only the exact survey shard, code block, or section responsible for the difference. Keep earlier attempts and downstream results that do not depend on the changed unit. Reassemble and repeat the affected gates.
+If a comparison fails in code or section output, reopen only that exact job. If the locked survey is wrong, create a new survey revision, preserve every earlier revision, and requeue only downstream jobs whose exact packet, catalog, or section-map input changes. Reassemble and repeat the affected gates.
 
 Completion gate: coverage, reverse traceability, code review, catalog consistency, and repository checks all pass.

@@ -7,20 +7,21 @@ A section worker creates one section fragment and its source trace from locked i
 The root agent supplies:
 
 - the section ID and owned `p####-b###` survey segment IDs;
+- the locked survey revision, exact survey packet hashes, and root-owned `physical-page-4x` source images and evidence crops;
 - the locked representation catalog path and revision;
-- the source PDF path and SHA-256, PDF render command, and survey packet with page images, block types, bboxes, and reading order;
+- the source PDF path and SHA-256 and survey packet with page images, block types, bboxes, and reading order;
 - the selected fidelity contract;
 - each owned code block's `status: pass` result and accepted `code.md`; and
-- the output directory `<run-dir>/work/section/<job-id>/attempt-<n>/`.
+- the output directory `<run-dir>/work/section/<job-id>/input-<fingerprint12>/attempt-<n>/`.
 
 The worker adds no content beyond these inputs. If it finds a special representation absent from the catalog, it reports the segment ID and visual evidence as `blocked`. The root locks a new catalog revision before rerunning the section.
 
-Completion criterion: every owned segment, required passing code result, and the exact catalog revision are present before authoring begins.
+Completion criterion: every owned segment belongs to the locked survey revision, and every required passing code result and the exact catalog revision are present before authoring begins.
 
 ## Authoring
 
 1. Process every owned survey segment in survey reading order.
-2. Rerender a physical source page at 4x inside the attempt directory whenever the survey image is insufficient for precise authoring.
+2. Read the locked evidence crop and its immutable 4x source page whenever precise authoring requires visual inspection. Do not rerender or rescale it.
 3. Apply the fidelity contract and the locked catalog representation to write section body content only in `fragment.mdx`.
 4. Insert each accepted `code.md` byte for byte. Place its caption from the separate survey caption segment.
 5. Record every input segment ID exactly once in `trace.md`. Map every output sentence, table cell, image, emphasis, and code block back to its source segment or canonical code `block_id`.
@@ -34,6 +35,7 @@ Completion criterion: every owned segment, required passing code result, and the
   "input_fingerprint": "sha256:...",
   "section_id": "chapter-07-http2",
   "source_sha256": "...",
+  "survey_revision": 1,
   "status": "pass",
   "catalog_revision": "sha256:...",
   "owned_range": { "pages": [309, 318] },

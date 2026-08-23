@@ -8,8 +8,8 @@ Use `<run-dir>/work/representation-catalog.md`. Preserve it for partial or resum
 
 ## Survey and verification
 
-1. Build the candidate list only from passing survey packets. Include labeled boxes, caption patterns, typography changes, figures, code listings, formulas, sidebars, exercises, quotations, chapter summaries, and footnotes that workers actually observed.
-2. For each candidate, the root agent verifies its first occurrence, last occurrence, visual variants, and boundary cases from full-resolution PDF images.
+1. Build the candidate list only from packets listed by the locked survey revision. Include labeled boxes, caption patterns, typography changes, figures, code listings, formulas, sidebars, exercises, quotations, chapter summaries, and footnotes that workers actually observed.
+2. For each candidate, the root agent verifies its first occurrence, last occurrence, visual variants, and boundary cases from the immutable `physical-page-4x` source images and locked evidence crops.
 3. Record every occurrence page. Register only structures with direct PDF evidence.
 4. Hash the locked file contents and use that hash as the catalog revision for section jobs.
 

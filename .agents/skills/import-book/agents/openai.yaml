@@ -1,6 +1,6 @@
 interface:
   display_name: "Import Book"
-  short_description: "Import PDF books with parallel visual review"
+  short_description: "Import PDF books with Docling Granite MLX"
   default_prompt: "Use $import-book to import the provided PDF into this project’s Fumadocs documentation."
 
 policy:

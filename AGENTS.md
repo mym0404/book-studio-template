@@ -28,7 +28,7 @@
 
 - Read `.agents/skills/import-book/SKILL.md` in full before importing a PDF.
 - Generated MDX and images are tracked by Git and can expose source material through repository visibility. State that risk before importing sensitive or copyrighted material into a public repository.
-- Preserve the PDF import skill's fidelity and source-comparison gates. Treat rendered PDF pages as the import source of truth.
+- Publish the fixed Docling Granite MLX transcription directly, preserve page and bounding-box provenance in the internal source map, and fail on incomplete page coverage, missing assets, or invalid MDX. Structural validation does not claim character-exact OCR accuracy.
 
 ## Reading state and public pages
 

@@ -11,10 +11,10 @@ A useful import starts with a stable source and a stable book slug. Keep your or
 ```bash title="Terminal"
 mise install
 pnpm install --frozen-lockfile
-uv run .agents/skills/import-book/scripts/run_docling.py examples/sample-book.pdf --book-slug sample-book
+uv run .agents/skills/import-book/scripts/pdf_tool.py page-count examples/sample-book.pdf
 ```
 
-The command produces a Docling bundle for the agent to inspect. It is evidence, not the final book. The agent still compares each section with rendered PDF pages before publishing MDX.
+The command verifies that the local PDF can be read. The import skill splits it into restartable page shards, assigns visual inspection to parallel agents, and compares every section with rendered PDF pages before publishing MDX.
 
 ## Know what belongs in Git
 
@@ -23,7 +23,7 @@ The command produces a Docling bundle for the agent to inspect. It is evidence, 
 | Original PDF | Local source for the agent | No |
 | MDX | Book pages rendered by the site | Yes |
 | PNG assets | Figures used by the book pages | Yes |
-| Docling output | Temporary conversion evidence | No |
+| Shard PDFs and checkpoints | Resumable import evidence | No |
 
 <Callout type="warn" title="Repository visibility is separate from web access">
   The passkey protects production routes. If generated MDX and images contain sensitive material, keep the Git repository private as well.

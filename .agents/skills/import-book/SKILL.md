@@ -1,69 +1,73 @@
 ---
 name: import-book
-description: "PDF 책을 Docling 초벌과 원문 대조를 거쳐 Fumadocs MDX로 가져온다."
+description: "Import PDF books through parallel visual analysis and source comparison into Fumadocs MDX."
 ---
 
 # Import Book
 
-PDF 한 권을 재개 가능한 Docling 초벌로 만든 뒤, 루트 에이전트가 **원문 추적성**을 유지하며 Fumadocs 문서로 가져온다. 입력부터 최종 대조까지 루트 에이전트가 직접 맡고, 책 전체의 표현 카탈로그를 먼저 잠근 뒤 섹션을 하나씩 작성·대조한다.
+Split a PDF into restartable shards, let subagents inspect the page images in parallel, and let the root agent assemble the verified results into Fumadocs MDX. The rendered PDF images are the source of truth for text, code, tables, figures, and reading order.
 
-## 1. 입력과 충실도 계약 잠그기
+## 1. Lock the input and fidelity contract
 
-1. 저장소 루트의 `AGENTS.md`, `.agents/knowledge/markdown-syntax.md`, `.agents/knowledge/book-mdx-structure.md`를 전체 읽는다.
-2. 원본 PDF의 절대경로를 확인하고 `mise exec -- uv run .agents/skills/import-book/scripts/pdf_tool.py page-count /absolute/path/to/book.pdf`로 페이지 수를 확인한 뒤 안정적인 kebab-case book slug를 정한다.
-3. 기존 대상은 같은 원본임을 확인한 뒤 재사용한다. 원본이나 내용이 다르면 쓰기 전에 사용자 결정을 받는다.
-4. [fidelity-contract.md](references/fidelity-contract.md)를 전체 읽고 두 축의 선택을 확정한다.
-5. 두 선택을 `충실도 계약`으로 기록해 전체 작업에 같은 값으로 적용한다.
+1. Read the repository `AGENTS.md`, `.agents/knowledge/markdown-syntax.md`, and `.agents/knowledge/book-mdx-structure.md` in full.
+2. Confirm the absolute PDF path, compute its SHA-256, count its pages with `scripts/pdf_tool.py page-count`, and choose a stable kebab-case book slug.
+3. Reuse an existing target only when it belongs to the same source PDF. Ask before overwriting content from a different source.
+4. Read [fidelity-contract.md](references/fidelity-contract.md) and lock one body mode and one MDX mode for the run.
 
-완료 조건: PDF 경로·페이지 수·book slug·본문 모드·MDX 모드·기존 문서 충돌 여부가 모두 확정되어야 한다.
+Completion gate: the PDF path, SHA-256, page count, book slug, fidelity modes, translation language when applicable, target paths, and target conflict state are known.
 
-## 2. Docling 초벌 확정하기
+## 2. Create the restartable work queue
 
-1. [docling-contract.md](references/docling-contract.md)를 전체 읽는다.
-2. `scripts/run_docling.py`에 확정한 입력을 전달하고 스크립트가 반환한 검증된 bundle만 사용한다.
-3. 게시 MDX는 PDF 대조로 작성하고, bundle의 Markdown·JSON·이미지는 위치와 내용의 단서로 사용한다.
+1. Read [orchestration-contract.md](references/orchestration-contract.md).
+2. Create page shards with 12 core pages and one context page on each available side:
 
-완료 조건: 스크립트가 `validated`, `reused`, `converted` 중 하나와 bundle 경로를 반환해야 한다.
+   ```bash
+   mise exec -- uv run .agents/skills/import-book/scripts/pdf_tool.py shard /absolute/path/to/book.pdf --output-dir /absolute/path/to/run/shards --pages-per-shard 12 --context-pages 1
+   ```
 
-## 3. 표현 카탈로그 잠그기
+3. The root agent creates the run manifest, queues, checkpoint directories, and a worker pool sized to the available subagent slots.
 
-1. MDX 본문을 작성하기 전에 [representation-catalog-contract.md](references/representation-catalog-contract.md)를 전체 읽는다.
-2. 루트 에이전트가 책 전체의 Docling 결과와 PDF 렌더를 훑어 특별한 개념과 구조화된 설명 방식을 수집한다.
-3. 각 항목의 PDF 근거, 의미, 단 하나의 Markdown·MDX 표현, 제목·본문·캡션·배치 규칙과 예외를 책별 표현 카탈로그에 기록한다.
-4. 카탈로그를 잠근 뒤 섹션 작성을 시작한다. 새 표현을 발견하면 카탈로그를 갱신하고 앞서 처리한 범위를 같은 규칙으로 다시 확인한다.
+Completion gate: every physical page belongs to exactly one shard core range, shard local-to-source page mappings are recorded, and pending jobs can be resumed from disk.
 
-완료 조건: PDF에 근거가 있는 모든 카탈로그 대상에 하나의 표준 MDX 표현이 배정되고, 재개 가능한 카탈로그 파일이 존재해야 한다.
+## 3. Survey shards in parallel
 
-## 4. 책과 섹션 지도 만들기
+1. Read [survey-worker-contract.md](references/survey-worker-contract.md).
+2. Assign one shard job at a time to each survey worker. Each worker writes only inside its assigned attempt directory.
+3. Workers render and inspect the shard images, classify every visible block, record stable page-local IDs, and link blocks that continue across pages.
+4. The root agent validates completed packets, updates checkpoints, and reports progress after each state change and at least once every 60 seconds while work is active.
 
-1. PDF 목차와 시각적 heading을 기준으로 앞부분, 장, 장 도입부와 번호 절의 물리 페이지 범위를 만든다.
-2. `book-mdx-structure.md`에 따라 페이지 트리와 대상 파일을 정하고, 게시할 모든 콘텐츠 블록을 정확히 한 섹션에 배정한다.
-3. 떠 있는 figure·표·특수 박스는 설명하는 절에 배정하고 구조 이동을 원문 추적표에 기록한다.
-4. 제외할 페이지·블록과 그 근거, asset 경로, `meta.json.pages`, 목차 링크 변경을 열거한다.
+Completion gate: every physical page and visible content block is owned exactly once by a passing survey packet.
 
-완료 조건: 게시할 모든 블록에 소유자가 하나씩 있고, 제외 항목과 구조 이동에는 PDF 근거가 있어야 한다.
+## 4. Lock global representation and section rules
 
-## 5. 루트 에이전트가 섹션별로 처리하기
+1. Read [representation-catalog-contract.md](references/representation-catalog-contract.md).
+2. Build the representation catalog from passing survey packets, then verify each candidate's first, last, variant, and boundary examples against full-resolution PDF images.
+3. Build the section map and assign every surveyed block to exactly one section or to an explicit exclusion with a fidelity-contract reason. Give each figure block a stable PNG destination under `content-assets/books/<book-slug>/`.
+4. Create code jobs from code segments and section jobs from the locked section map.
 
-1. [root-section-contract.md](references/root-section-contract.md)를 전체 읽는다.
-2. 루트 에이전트가 섹션 하나의 PDF 렌더, MDX fragment 작성, 원문 추적표와 PDF 대조를 순서대로 끝낸다.
-3. 해당 섹션이 `Result: PASS`가 된 뒤 다음 섹션을 처리한다.
-4. 카탈로그에 없는 표현이 나오면 3단계로 돌아가 표준 표현을 확정한다.
+Completion gate: the catalog revision and section map cover every surveyed block without overlap or gaps.
 
-완료 조건: 모든 섹션에 PASS fragment와 원문 추적표가 하나씩 있고, 모든 특수 표현이 카탈로그와 일치해야 한다.
+## 5. Process code and sections in parallel
 
-## 6. 조립하고 전체 대조하기
+1. Read [code-worker-contract.md](references/code-worker-contract.md). For each logical code block, use one agent to transcribe the 4x PDF image and a different agent to review it independently. Retry the same job until it passes or is explicitly blocked.
+2. Read [section-worker-contract.md](references/section-worker-contract.md). Start a section only after its code jobs pass and its catalog revision is locked.
+3. Workers write only to dedicated work directories. They never edit tracked content files or shared state.
 
-1. 루트 에이전트가 PASS fragment를 원문 순서로 연결하고 페이지 수준 요소를 통합한다.
-2. 루트 에이전트가 원본 PDF, 완성된 MDX와 표현 카탈로그를 처음부터 다시 대조한다.
-3. `Result: FAIL`이면 차이가 생긴 fragment를 수정하고 섹션 대조부터 다시 수행한다.
+Completion gate: every code job passes independent review, and every section has a passing fragment and trace against the same catalog revision.
 
-완료 조건: 전체 원문 추적성과 카탈로그 일관성 검사 결과가 `Result: PASS`여야 한다.
+## 6. Assemble and compare at the root
 
-## 7. 저장소 검증하고 정리하기
+1. Read [root-assembly-contract.md](references/root-assembly-contract.md).
+2. The root agent alone writes shared state, the representation catalog, the section map, assets, metadata, and final tracked MDX.
+3. Assemble passing fragments in source order and compare the complete result with the original PDF images and traces.
+4. Reopen only the failing code block, section, or survey shard, preserve earlier attempts, and repeat its gate.
 
-1. `AGENTS.md`와 저장소 설정이 요구하는 검증 명령을 실행한다.
-2. 성공한 Docling bundle과 게시 문서·asset을 보존하고 섹션 fragment, PDF 렌더, smoke-test 파일을 삭제한다. 책 일부만 처리한 실행에서는 표현 카탈로그를 다음 실행까지 보존한다.
-3. 선택한 충실도 계약, 추가한 페이지, PDF 대조 결과와 검증 명령 결과를 보고한다.
+Completion gate: every source block is accounted for exactly once, every output element traces to a source block, and all code review and final comparison gates pass.
 
-완료 조건: 모든 필수 명령과 콘텐츠 감사가 통과하고 섹션 임시 파일이 남지 않아야 한다. 부분 작업의 표현 카탈로그는 보존되어야 한다.
+## 7. Verify, report, and clean up
+
+1. Run the verification commands required by the repository.
+2. Preserve the validated shard manifest, checkpoints, and published files. Delete disposable renders only after the complete run passes; preserve them when the run is stopped or partial.
+3. Report the fidelity contract, completed and total survey pages, section-owned pages, fully excluded pages, shards, code blocks, sections, active workers, elapsed time, measured ETA range, retries, blockers, and verification results.
+
+Completion gate: required checks pass and the final report distinguishes completed work, resumable state, and any remaining blocker.
